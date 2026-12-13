@@ -2,5 +2,16 @@
   "appId": "com.knifehit.app",
   "appName": "Knife Hit",
   "webDir": "www",
-  "backgroundColor": "#3c2a95"
+  "backgroundColor": "#3c2a95",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK"
+    }
+  }
 }

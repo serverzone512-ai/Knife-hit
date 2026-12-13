@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#3c2a95">
 <style>:root{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Knife Hit</title>
@@ -312,8 +314,24 @@ const fmt=n=>Number(n).toLocaleString('en-US');
 const TAU=Math.PI*2;
 
 /* ---------- store ---------- */
+/* DEMO_STORE=true: purchases and the rewarded ad grant their reward without any payment (test builds only).
+   The Play Store release build sets this to false (see .github/workflows/play-release.yml); then rewards come only
+   from the real billing / ad SDK through grantCoins() and grantAdFree(). */
+const DEMO_STORE=true;
 const store={coins:150,owned:[0],sel:0,cp:1,best:1,music:1,sfx:1,vib:1,adfree:0};
-try{Object.assign(store,JSON.parse(localStorage.getItem('kh_fantasy')||'{}'))}catch(e){}
+/* Saved data is untrusted (it can be edited or corrupted): copy only known keys and clamp every value. */
+const MAXC=999999999;
+function clampInt(v,lo,hi,d){v=Number(v);return Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.floor(v))):d}
+try{
+  const raw=JSON.parse(localStorage.getItem('kh_fantasy')||'{}');
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+    store.coins=clampInt(raw.coins,0,MAXC,store.coins);
+    store.cp=clampInt(raw.cp,1,9999,1);store.best=Math.max(store.cp,clampInt(raw.best,1,9999,1));
+    for(const k of ['music','sfx','vib','adfree','seen'])if(k in raw)store[k]=raw[k]?1:0;
+    if(Array.isArray(raw.owned)){const o=[...new Set(raw.owned.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<24))];if(!o.includes(0))o.unshift(0);store.owned=o}
+    store.sel=clampInt(raw.sel,0,23,0);if(!store.owned.includes(store.sel))store.sel=0;
+  }
+}catch(e){}
 function save(){try{localStorage.setItem('kh_fantasy',JSON.stringify(store))}catch(e){}}
 
 /* ---------- audio ---------- */
@@ -882,15 +900,18 @@ const actions={
   soon(){toast('Not available in this preview')},
   rate(){toast('Thanks for the love!')},
   noads(){showNoAds()},
-  noadsbuy(){store.adfree=1;save();closeModal();applyAds();sfx.buy();toast('Ads removed. Thank you!');syncSwitches()},
+  noadsbuy(){if(!DEMO_STORE){closeModal();toast('Purchases are not available yet');return}grantAdFree()},
   buy(){showBuySheet()},
-  confirmbuy(){const n=PACKS[pack][0];store.coins+=n;save();coinUI();closeModal();sfx.buy();toast('+'+fmt(n)+' Coins added');show('shop')},
+  confirmbuy(){if(!DEMO_STORE){closeModal();toast('Purchases are not available yet');return}grantCoins(PACKS[pack][0]);closeModal();show('shop')},
   ad(){
+    if(!DEMO_STORE){toast('Rewarded ads are not available yet');return}
     if(!navigator.onLine){toast('No ad available right now. Check your internet and try again.');return}
     const b=$('#adBtn');b.disabled=true;let s=3;$('#adTxt').textContent='LOADING… '+s;
     const iv=setInterval(()=>{s--;if(s>0)$('#adTxt').textContent='LOADING… '+s;else{clearInterval(iv);b.disabled=false;$('#adTxt').textContent='+500 Coins';store.coins+=500;save();coinUI();sfx.coin();toast('+500 Coins (demo reward)')}},800);
   }
 };
+function grantCoins(n){n=clampInt(n,0,MAXC,0);store.coins=Math.min(MAXC,store.coins+n);save();coinUI();sfx.buy();toast('+'+fmt(n)+' Coins added')}
+function grantAdFree(){store.adfree=1;save();closeModal();applyAds();sfx.buy();toast('Ads removed. Thank you!');syncSwitches()}
 function applyAds(){$('#adbar').hidden=!!store.adfree;resize()}
 function syncSwitches(){
   $$('[data-tog]').forEach(b=>{b.classList.toggle('on',!!store[b.dataset.tog]);b.setAttribute('aria-pressed',!!store[b.dataset.tog])});
