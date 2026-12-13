@@ -87,6 +87,17 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease
 
+      - name: Verify the bundle (signed, fonts bundled, API 36)
+        run: |
+          set -e
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test "$(unzip -l "$AAB" | grep -c 'assets/public/fonts/.*woff2')" -ge 5
+          unzip -l "$AAB" | grep -q "META-INF/.*\.\(RSA\|SF\)" || { echo "::error::bundle is not signed"; exit 1; }
+          unzip -p "$AAB" base/assets/public/index.html | grep -q "const DEMO_STORE=false;" || { echo "::error::demo store still on"; exit 1; }
+          M=$(find android/app/build/intermediates -path '*merged_manifests/release*' -name AndroidManifest.xml | head -n1)
+          grep -q 'android:targetSdkVersion="36"' "$M" || { echo "::error::targetSdk is not 36"; exit 1; }
+          echo "::notice::release bundle verified: signed, demo store off, targetSdk 36"
+
       - name: Show targetSdk and version of the bundle
         run: |
           grep -R "targetSdk\|compileSdk\|minSdk" android/variables.gradle || true

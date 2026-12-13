@@ -50,6 +50,19 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Verify the build (fonts bundled, hardened manifest, API 36)
+        run: |
+          set -e
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep -c "assets/public/fonts/.*woff2" | xargs -I{} echo "::notice::bundled font files in APK: {}"
+          test "$(unzip -l "$APK" | grep -c 'assets/public/fonts/.*woff2')" -ge 5
+          unzip -p "$APK" assets/public/index.html | grep -q "fonts.googleapis.com" && { echo "::error::Google Fonts link still in APK"; exit 1; } || true
+          M=$(find android/app/build/intermediates -path '*merged_manifests/debug*' -name AndroidManifest.xml | head -n1)
+          echo "::notice::manifest: $(grep -o 'android:allowBackup="[a-z]*"\|android:usesCleartextTraffic="[a-z]*"\|android:screenOrientation="[a-z]*"\|android:targetSdkVersion="[0-9]*"\|android:minSdkVersion="[0-9]*"' "$M" | tr '\n' ' ')"
+          grep -q 'android:allowBackup="false"' "$M"
+          grep -q 'android:usesCleartextTraffic="false"' "$M"
+          grep -q 'android:targetSdkVersion="36"' "$M" || { echo "::error::targetSdk is not 36"; exit 1; }
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
