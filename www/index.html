@@ -526,6 +526,7 @@ function setupStage(n){
   for(let i=0;i<pre;i++){const a=place(.7);if(a!=null)G.stuck.push({a,sk:0})}
   const cc=G.boss?0:1+(n%2)+(Math.random()<.4?1:0);
   for(let i=0;i<cc;i++){const a=place(.5);if(a!=null)G.coins.push({a,alive:true})}
+  G.coinTotal=G.coins.length;
   const idx=(n-1)%5;G.pat=[0,1,2,3,5][idx];
   G.base=1.45+Math.min(n,40)*.035+Math.floor((n-1)/5)*.15;G.dir=Math.random()<.5?1:-1;
   G.hint=n===1&&!store.seen;
@@ -597,7 +598,7 @@ function update(dt){
       const k=G.flying[i];k.y-=1750*u*dt;
       if(k.y<=cy+(G.RR*u)-2*u&&G.state==='play'){G.flying.splice(i,1);if(land(k,cx,cy)===false)return;}
     }
-    if(G.state==='play'&&G.left===0&&G.flying.length===0)clearStage(cx,cy);
+    if(G.state==='play'&&G.flying.length===0&&(G.left===0||(G.coinTotal>0&&G.coins.every(c=>!c.alive))))clearStage(cx,cy);
   }
   for(const f of G.falling){f.vy+=1500*u*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.r+=f.vr*dt}
   G.falling=G.falling.filter(f=>f.y<H+120);
