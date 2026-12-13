@@ -783,7 +783,7 @@ function buildPager(el,pages){
 }
 
 /* ---------- currency: USD / GBP / HKD by the player's country ---------- */
-const CUR={US:{c:'USD',s:'$',r:1},GB:{c:'GBP',s:'£',r:.79},HK:{c:'HKD',s:'HK$',r:7.8}};
+const CUR={US:{c:'USD',s:'$',r:1},GB:{c:'GBP',s:'£',r:1},HK:{c:'HKD',s:'HK$',r:1}};
 function region(){
   let rg='';
   try{const m=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).map(l=>(String(l).match(/[-_]([A-Za-z]{2})\b/)||[])[1]).find(Boolean);if(m)rg=m.toUpperCase()}catch(e){}
