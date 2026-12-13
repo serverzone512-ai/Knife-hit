@@ -19,3 +19,6 @@ GitHub Actions wraps it with Capacitor and builds an installable debug APK.
 - Change `appId` in `capacitor.config.json` (it cannot change after the first upload).
 - A debug APK cannot go on Play Store. Play needs a signed release bundle (AAB).
 - Store icon: `resources/play-store-icon-512.png`.
+
+## Publishing
+See [docs/PLAY_STORE.md](docs/PLAY_STORE.md) for the Play Store release steps (signed AAB, privacy policy, listing).

@@ -1,0 +1,33 @@
+name: Store assets (screenshots + feature graphic)
+
+# Manual run. Builds Play Store screenshots (1080x1920) and the 1024x500 feature graphic from the real game
+# and commits them to docs/store/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: node scripts/bundle-fonts.js
+      - name: Install a browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node scripts/store-assets.js
+      - name: Commit the images (not the font-bundled www)
+        run: |
+          git checkout -- www
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/store
+          git commit -m "Update store screenshots and feature graphic" || echo "nothing to commit"
+          git push
