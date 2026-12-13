@@ -17,10 +17,10 @@ fs.rmSync(path.join(res, 'mipmap-anydpi-v26'), { recursive: true, force: true })
 /* ---- manifest ---- */
 const mf = 'android/app/src/main/AndroidManifest.xml';
 let x = fs.readFileSync(mf, 'utf8');
-if (!x.includes('screenOrientation')) x = x.replace('<activity ', '<activity android:screenOrientation="portrait" ');
+if (!x.includes('screenOrientation')) x = x.replace(/<activity(\s)/, '<activity android:screenOrientation="portrait"$1');
 x = x.replace(/android:allowBackup="true"/, 'android:allowBackup="false"');
-if (!x.includes('usesCleartextTraffic')) x = x.replace('<application ', '<application android:usesCleartextTraffic="false" ');
-if (!x.includes('android:allowBackup="false"')) { console.error('allowBackup patch failed'); process.exit(1); }
+if (!x.includes('usesCleartextTraffic')) x = x.replace(/<application(\s)/, '<application android:usesCleartextTraffic="false"$1');
+if (!x.includes('android:allowBackup="false"') || !x.includes('usesCleartextTraffic="false"') || !x.includes('screenOrientation="portrait"')) { console.error('manifest patch failed'); process.exit(1); }
 fs.writeFileSync(mf, x);
 
 /* ---- gradle ---- */

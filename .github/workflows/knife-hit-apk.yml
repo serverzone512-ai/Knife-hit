@@ -61,6 +61,7 @@ jobs:
           echo "::notice::manifest: $(grep -o 'android:allowBackup="[a-z]*"\|android:usesCleartextTraffic="[a-z]*"\|android:screenOrientation="[a-z]*"\|android:targetSdkVersion="[0-9]*"\|android:minSdkVersion="[0-9]*"' "$M" | tr '\n' ' ')"
           grep -q 'android:allowBackup="false"' "$M"
           grep -q 'android:usesCleartextTraffic="false"' "$M"
+          grep -q 'android:screenOrientation="portrait"' "$M"
           grep -q 'android:targetSdkVersion="36"' "$M" || { echo "::error::targetSdk is not 36"; exit 1; }
 
       - name: Upload APK
